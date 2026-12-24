@@ -6,5 +6,3 @@ data/
 *.log
 .react-router/
 server/config/*.local.ts
-.python-deps/
-__pycache__/
