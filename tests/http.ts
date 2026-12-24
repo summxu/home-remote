@@ -1,4 +1,5 @@
 import { createApp as createService } from '../server/app.ts'
+import { Session } from '../server/learning.ts'
 import { serve } from '../server/ssr.ts'
 
 // Exercise the same HTTP listener and compiled React Router routes as production.
@@ -34,5 +35,24 @@ export function createApp(...args: Parameters<typeof createService>) {
     else await app.close()
     server = undefined
   }
-  return { inject, listen, request, close }
+  return { inject, listen, request, close, service: app }
+}
+
+export function createFixtureApp(...args: Parameters<typeof createService>) {
+  const http = createApp(...args)
+  const app = http.service
+  if (!app.home().remotes.length) {
+    app.saveRemote({ name: '客厅电视', icon: 'tv' })
+    const remoteId = app.home().remotes[0].id
+    for (const name of ['电源', '音量+']) {
+      const session = new Session(1000)
+      app.learning.sessions.set(session.id, session)
+      session.finish('success', {
+        deviceId: args[0][0].id,
+        signal: { kind: 'raw', value: '客厅电视/' + name },
+      })
+      app.saveButton({ remoteId, name, sessionId: session.id })
+    }
+  }
+  return http
 }

@@ -6,15 +6,14 @@ import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
 import { createApp } from './http.ts'
 import {
-  MockInfrared,
   type Device,
   type InfraredProvider,
   type Signal,
 } from '../server/providers/infrared.ts'
 import { LearningService } from '../server/learning.ts'
-import { infraredDevices } from '../server/config/infrared.ts'
+import { infraredDevices, MockInfrared } from './fixtures.ts'
 
-const devices = infraredDevices.map((d) => ({ ...d, accessSecret: 'test-only-secret' }))
+const devices = infraredDevices.map((d) => ({ ...d, localKey: 'test-only-secret' }))
 class Fake implements InfraredProvider {
   heard: string[] = []
   stopped: string[] = []
@@ -24,9 +23,9 @@ class Fake implements InfraredProvider {
     this.heard.push(d.id)
     abort.addEventListener('abort', () => this.stopped.push(d.id))
     if (this.winner !== d.id) await wait(500, null, { signal: abort })
-    return { kind: 'mock', value: 'signal-' + d.id }
+    return { kind: 'raw', value: 'signal-' + d.id }
   }
-  async send(d: Device, signal: Signal) {
+  async send(d: Device & { offline?: boolean }, signal: Signal) {
     this.sent.push(d.id + '/' + signal.value)
     if (d.offline) throw new Error('offline')
   }
@@ -50,7 +49,7 @@ test('all devices learn, first valid reply wins, no later overwrite or parallel 
 
 test('simultaneous replies produce one winner and one send, even if that device is offline', async () => {
   const provider = new Fake()
-  provider.learn = async (d) => ({ kind: 'mock', value: d.id })
+  provider.learn = async (d) => ({ kind: 'raw', value: d.id })
   const learning = new LearningService(
     devices.map((d) => ({ ...d, offline: true })),
     provider,
@@ -83,7 +82,7 @@ test('offline devices, timeout, cancellation, and late replies', async () => {
   assert.equal(slow.get(cancelled.id).phase, 'cancelled')
   assert.throws(() => slow.result(cancelled.id))
   await assert.rejects(
-    slow.send({ deviceId: 'removed', signal: { kind: 'mock', value: 'abc' } }),
+    slow.send({ deviceId: 'removed', signal: { kind: 'raw', value: 'abc' } }),
     /已移除/,
   )
 })
@@ -106,7 +105,7 @@ test('API, SSE, relearning, restart, and cascade deletion', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'ir-test-'))
   const path = join(directory, 'test.db')
   const provider = new Fake()
-  let app = createApp(devices, provider, path, false)
+  let app = createApp(devices, provider, path)
   t.after(async () => {
     await app.close()
     rmSync(directory, { recursive: true, force: true })
@@ -144,9 +143,9 @@ test('API, SSE, relearning, restart, and cascade deletion', async (t) => {
   })
   assert.equal(updated.statusCode, 200)
   await app.close()
-  app = createApp(devices, provider, path, true)
+  app = createApp(devices, provider, path)
   const home = await app.inject('/api/remotes')
-  assert.doesNotMatch(home.body, /test-only-secret|accessId|signal-|mock-living/)
+  assert.doesNotMatch(home.body, /test-only-secret|localKey|signal-|test-receiver-0/)
   const remotes = home.json().remotes
   assert.equal(remotes.length, 1)
   assert.equal(remotes[0].buttons[0].name, '新按键')
@@ -156,6 +155,6 @@ test('API, SSE, relearning, restart, and cascade deletion', async (t) => {
   await app.inject({ method: 'DELETE', url: '/api/remotes/' + remoteId })
   assert.equal((await app.inject({ method: 'POST', url: button + '/send' })).statusCode, 404)
   await app.close()
-  app = createApp(devices, provider, path, true)
+  app = createApp(devices, provider, path)
   assert.deepEqual((await app.inject('/api/remotes')).json().remotes, [])
 })

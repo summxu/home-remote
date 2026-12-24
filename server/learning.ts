@@ -59,6 +59,7 @@ export class LearningService {
     this.timeout = timeout
   }
   start() {
+    if (!this.devices.length) throw new ApiError('请先配置红外设备', 409)
     if (this.active) throw new ApiError('已有学习任务进行中，请稍后重试', 409)
     const session = new Session(this.timeout)
     this.sessions.set(session.id, session)

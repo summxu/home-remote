@@ -152,7 +152,7 @@ export function schedules(db: DatabaseSync, send: Send) {
       try {
         const { device } = await send(job.buttonId)
         status = 'success'
-        result = device + ' 已模拟发送'
+        result = device + ' 已下发指令'
       } catch (error) {
         status = 'failed'
         result = error instanceof ApiError ? error.message : '发送失败'

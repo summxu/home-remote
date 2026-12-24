@@ -114,7 +114,7 @@ function LearningForm({ remote, button, devices }: Props) {
   }
   return (
     <Page title={(button ? '编辑' : '添加') + '按键'} back={back}>
-      <p className="subtitle">{remote.name} · 模拟模式</p>
+      <p className="subtitle">{remote.name} · Tuya 局域网</p>
       <label>
         按键名称
         <input
@@ -139,7 +139,7 @@ function LearningForm({ remote, button, devices }: Props) {
         <div className="capture" role="status">
           <Radio className="pulse" size={48} />
           <h3>正在学习 · {seconds} 秒</h3>
-          <p>模拟信号将在几秒内自动到达</p>
+          <p>请对准红外设备，按下实体遥控器的按键</p>
           {devices.map((d) => (
             <div key={d.id} className="line">
               {d.name}

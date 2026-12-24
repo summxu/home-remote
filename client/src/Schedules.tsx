@@ -66,7 +66,7 @@ export default function Schedules({ loaderData: data, params }: Route.ComponentP
   const [search] = useSearchParams()
   const remoteId = search.get('remote')
   const { taskId, operation } = params
-  const subtitle = <p className="subtitle">按服务端时间执行 · {data.timeZone} · 模拟模式</p>
+  const subtitle = <p className="subtitle">按服务端时间执行 · {data.timeZone} · Tuya 局域网</p>
   if (!taskId && !remoteId) {
     return (
       <Page title="定时任务">

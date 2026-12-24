@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createApp } from './http.ts'
-import { infraredDevices } from '../server/config/infrared.ts'
-import { MockInfrared } from '../server/providers/infrared.ts'
+import { createFixtureApp as createApp } from './http.ts'
+import { infraredDevices, MockInfrared } from './fixtures.ts'
 
 test('React Router serves fresh HTML and route data without exposing private device settings', async (t) => {
-  const devices = infraredDevices.map((d) => ({ ...d, accessSecret: 'private-test-key' }))
+  const devices = infraredDevices.map((d) => ({ ...d, localKey: 'private-test-key' }))
   const app = createApp(devices, new MockInfrared(), ':memory:')
   t.after(() => app.close())
   const first = await app.inject('/')
@@ -14,7 +13,7 @@ test('React Router serves fresh HTML and route data without exposing private dev
   const markup = first.body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
   assert.match(markup, /<article [^>]*>[\s\S]*客厅电视/)
   assert.match(markup, /<button [^>]*>[\s\S]*音量\+/)
-  assert.doesNotMatch(first.body, /private-test-key|accessSecret|mock-living|客厅电视\/电源/)
+  assert.doesNotMatch(first.body, /private-test-key|localKey|test-receiver-0|客厅电视\/电源/)
   const css = first.body.match(/href="(\/assets\/[^"]+\.css)"/)
   assert.ok(css)
   assert.equal((await app.inject(css[1])).statusCode, 200)
@@ -64,7 +63,7 @@ test('home and management links render standalone pages without overlays', async
 
   const home = await page('/')
   assert.doesNotMatch(home, /<header\b|<img\b|我的遥控器|客厅红外|更多操作/)
-  assert.match(home, /href="\/devices"[^>]*>红外设备.*?1 台在线/)
+  assert.match(home, /href="\/devices"[^>]*>红外设备.*?3 台已配置/)
   assert.ok(home.includes('href="' + base + '"'))
   assert.match(home, /管理客厅电视/)
   for (const [path, title] of [

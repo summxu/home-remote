@@ -12,7 +12,7 @@ export function errorMessage(error: unknown) {
 export async function send(path: string, name: string) {
   try {
     await api(path, 'POST')
-    return '已模拟发送「' + name + '」'
+    return '已下发指令「' + name + '」'
   } catch (error) {
     return errorMessage(error)
   }

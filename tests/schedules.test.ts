@@ -4,12 +4,11 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { createApp } from './http.ts'
+import { createFixtureApp as createApp } from './http.ts'
 import { openStore } from '../server/database.ts'
 import { ApiError } from '../server/learning.ts'
 import { nextRun, schedules } from '../server/schedules.ts'
-import { infraredDevices } from '../server/config/infrared.ts'
-import { MockInfrared } from '../server/providers/infrared.ts'
+import { infraredDevices, MockInfrared } from './fixtures.ts'
 
 const monday = new Date(2030, 0, 7, 8, 15, 10)
 test('weekly recurrence, day boundary and one-time expiry use server local time', () => {
@@ -23,11 +22,11 @@ test('weekly recurrence, day boundary and one-time expiry use server local time'
 })
 
 function fixture() {
-  const { db, addButton, addRemote } = openStore(':memory:', infraredDevices, false)
+  const { db, addButton, addRemote } = openStore(':memory:')
   const rid = addRemote('空调', 'ac')
   const buttonId = addButton(rid, '开机', {
     deviceId: 'ir_001',
-    signal: { kind: 'mock', value: 'test' },
+    signal: { kind: 'raw', value: 'test' },
   })
   const rule = { enabled: true, buttonId, time: '08:15', days: [], date: '2030-01-07' }
   return { db, rid, rule }
@@ -123,7 +122,7 @@ test('server runs due task using latest binding without a browser, and restart c
   const db = new DatabaseSync(path)
   db.prepare('UPDATE buttons SET ir_device_id=?, signal=? WHERE id=?').run(
     'ir_002',
-    JSON.stringify({ kind: 'mock', value: 'new-code' }),
+    JSON.stringify({ kind: 'raw', value: 'new-code' }),
     buttonId,
   )
   t.mock.timers.setTime(monday.getTime())

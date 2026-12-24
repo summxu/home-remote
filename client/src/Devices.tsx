@@ -9,14 +9,13 @@ export default function Devices() {
   const { devices } = useOutletContext<Home>()
   return (
     <Page title="红外设备">
-      <p className="subtitle">共 {devices.length} 台 · 模拟模式</p>
+      <p className="subtitle">共 {devices.length} 台 · Tuya 局域网</p>
+      {!devices.length && <p>请在服务端配置红外设备并重启服务。</p>}
       {devices.map((device) => (
         <div className="receiver" key={device.id}>
           <RadioTower size={19} />
           {device.name}
-          <span className={device.offline ? 'offline' : 'online'}>
-            {device.offline ? '离线' : '在线'}
-          </span>
+          <span className="online">已配置</span>
         </div>
       ))}
     </Page>

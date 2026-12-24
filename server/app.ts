@@ -37,17 +37,15 @@ export function createApp(
   devices: Device[],
   provider: InfraredProvider,
   path: string,
-  demo = true,
   timeout = 30000,
 ) {
   if (
-    !devices.length ||
     devices.some((d) => !d.id || !d.name) ||
     new Set(devices.map((d) => d.id)).size !== devices.length
   )
-    throw new Error('请配置至少一台红外设备，并使用唯一的内部 ID')
+    throw new Error('请填写设备名称并使用唯一的内部 ID')
 
-  const store = openStore(path, devices, demo)
+  const store = openStore(path)
   const { db } = store
   const learning = new LearningService(devices, provider, timeout)
   const tasks = schedules(db, sendButton)
@@ -77,8 +75,7 @@ export function createApp(
   }
   function home() {
     return {
-      mode: 'mock' as const,
-      devices: devices.map(({ id, name, offline }) => ({ id, name, offline: !!offline })),
+      devices: devices.map(({ id, name }) => ({ id, name })),
       remotes: store.list(),
     }
   }

@@ -64,14 +64,13 @@ function RemoteCard({ remote }: { remote: Remote }) {
 
 export default function RemoteHome() {
   const home = useOutletContext<Home>()
-  const online = home.devices.filter((d) => !d.offline).length
   return (
     <main className="wrap">
       <div className="title">
         <h1>
           <Link className="status" to="/devices">
             红外设备
-            <span className={online ? 'online' : 'offline'}>{online} 台在线</span>
+            <span className={home.devices.length ? 'online' : 'offline'}>{home.devices.length} 台已配置</span>
             <ChevronRight size={18} />
           </Link>
         </h1>

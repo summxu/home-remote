@@ -1,7 +1,7 @@
-export type Receiver = { id: string; name: string; offline: boolean }
+export type Receiver = { id: string; name: string }
 export type Key = { id: string; name: string; deviceId: string }
 export type Remote = { id: string; name: string; icon: string; buttons: Key[] }
-export type Home = { mode: 'mock'; remotes: Remote[]; devices: Receiver[] }
+export type Home = { remotes: Remote[]; devices: Receiver[] }
 export type Learning = {
   id: string
   phase: 'waiting' | 'success' | 'failed' | 'timeout' | 'cancelled'
