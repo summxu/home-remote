@@ -34,3 +34,55 @@ test('React Router serves fresh HTML and route data without exposing private dev
   assert.match(data.body, /timeZone/)
   assert.equal((await app.inject('/api/not-found')).statusCode, 404)
 })
+
+test('home and management links render standalone pages without overlays', async (t) => {
+  const devices = infraredDevices.map((device, i) => ({ ...device, offline: i !== 0 }))
+  const app = createApp(devices, new MockInfrared(), ':memory:')
+  t.after(() => app.close())
+  const { remotes } = (await app.inject('/api/remotes')).json()
+  const remote = remotes[0]
+  const button = remote.buttons[0]
+  const base = '/remotes/' + remote.id
+  const task = await app.inject({
+    url: '/api/schedules',
+    method: 'POST',
+    payload: { buttonId: button.id, enabled: false, time: '08:00', date: null, days: [1] },
+  })
+  assert.equal(task.statusCode, 200)
+  const schedule = '/schedules/' + task.json().id
+
+  async function page(path: string) {
+    const result = await app.inject(path)
+    assert.equal(result.statusCode, 200, path)
+    const html = result.body
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
+      .replace(/<!--.*?-->/g, '')
+    assert.doesNotMatch(html, /<dialog\b|\bpopover=|aria-modal=/)
+    assert.equal(html.match(/<main\b/g)?.length, 1, path)
+    return html
+  }
+
+  const home = await page('/')
+  assert.doesNotMatch(home, /<header\b|<img\b|我的遥控器|客厅红外|更多操作/)
+  assert.match(home, /href="\/devices"[^>]*>红外设备.*?1 台在线/)
+  assert.ok(home.includes('href="' + base + '"'))
+  assert.match(home, /管理客厅电视/)
+  for (const [path, title] of [
+    ['/devices', '红外设备'],
+    ['/remotes/new', '添加遥控器'],
+    [base, '管理遥控器'],
+    [base + '/delete', '删除遥控器'],
+    [base + '/keys/new', '添加按键'],
+    [base + '/keys/' + button.id, '编辑按键'],
+    [base + '/keys/' + button.id + '/delete', '删除按键'],
+    ['/schedules', '定时任务'],
+    ['/schedules/new?remote=' + remote.id, '添加定时任务'],
+    [schedule, '编辑定时任务'],
+    [schedule + '/delete', '删除定时任务'],
+    [schedule + '/reschedule', '编辑定时任务'],
+  ]) {
+    const html = await page(path)
+    assert.ok(html.includes('<h1>' + title + '</h1>'), path)
+    assert.doesNotMatch(html, /<article\b/)
+  }
+})

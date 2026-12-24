@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import {
   Links,
   Meta,
@@ -7,7 +7,10 @@ import {
   ScrollRestoration,
   isRouteErrorResponse,
   useRouteError,
+  useRevalidator,
 } from 'react-router'
+import type { Route } from './+types/root'
+import type { Home } from './api'
 import './style.css'
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -29,8 +32,21 @@ export function Layout({ children }: { children: ReactNode }) {
     </html>
   )
 }
-export default function Root() {
-  return <Outlet />
+export function loader({ context }: Route.LoaderArgs): Home {
+  return context.app.home()
+}
+
+// Mutations use the JSON API, so refresh the shared snapshot on navigation.
+export const shouldRevalidate = () => true
+
+export default function Root({ loaderData }: Route.ComponentProps) {
+  const { revalidate } = useRevalidator()
+  useEffect(() => {
+    const refresh = () => void revalidate()
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [revalidate])
+  return <Outlet context={loaderData} />
 }
 export function ErrorBoundary() {
   const error = useRouteError()

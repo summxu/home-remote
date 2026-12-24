@@ -1,22 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
-import { useRevalidator } from 'react-router'
+import { useNavigate, useOutletContext, useParams } from 'react-router'
 import { Radio, CircleCheck, CircleAlert, RotateCw, Play } from 'lucide-react'
 import { api, type Key, type Learning, type Receiver, type Remote } from './api'
-import { Dialog, notify, report, send } from './ui'
+import { Page, errorMessage, send } from './ui'
+import type { RemoteContext } from './RemoteEditor'
 
 type Props = {
   remote: Pick<Remote, 'id' | 'name'>
   button?: Key
   devices: Receiver[]
-  close: () => void
 }
 
 function stop(id: string) {
   void api('learning/' + id + '/stop', 'POST').catch(() => {})
 }
 
-export function LearningPopup({ remote, button, devices, close }: Props) {
-  const { revalidate } = useRevalidator()
+export default function LearningPage() {
+  const { remote, devices } = useOutletContext<RemoteContext>()
+  const { buttonId } = useParams()
+  const button = remote.buttons.find((b) => b.id === buttonId)
+  if (!button && buttonId !== 'new') throw new Response(null, { status: 404 })
+  return <LearningForm key={buttonId} remote={remote} button={button} devices={devices} />
+}
+
+function LearningForm({ remote, button, devices }: Props) {
+  const navigate = useNavigate()
+  const back = '/remotes/' + remote.id
+  const [message, setMessage] = useState('')
   const [name, setName] = useState(button?.name ?? '')
   const [busy, setBusy] = useState(false)
   const [state, setState] = useState<Learning>()
@@ -50,7 +60,7 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
     stream.onerror = () => {
       if (session.current === listening) {
         abandon()
-        notify('学习连接中断，请重试')
+        setMessage('学习连接中断，请重试')
       }
     }
     return () => {
@@ -65,8 +75,9 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
     setState(undefined)
   }
   async function start() {
-    if (!name.trim()) return notify('请输入按键名称')
+    if (!name.trim()) return setMessage('请输入按键名称')
     abandon()
+    setMessage('')
     setBusy(true)
     try {
       const result = await api<Learning>('learning/start', 'POST')
@@ -75,13 +86,13 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
       setState(result)
       setSeconds(Math.ceil(result.remaining / 1000))
     } catch (error) {
-      report(error)
+      setMessage(errorMessage(error))
     } finally {
       setBusy(false)
     }
   }
   async function save(more: boolean) {
-    if (!name.trim()) return notify('请输入按键名称')
+    if (!name.trim()) return setMessage('请输入按键名称')
     setBusy(true)
     try {
       await api(button ? 'buttons/' + button.id : 'buttons', button ? 'PUT' : 'POST', {
@@ -91,19 +102,18 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
       })
       session.current = undefined
       setState(undefined)
-      void revalidate()
       if (more) {
-        notify('按键已保存')
+        setMessage('按键已保存')
         setName('')
-      } else close()
+      } else if (mounted.current) await navigate(back, { replace: true })
     } catch (error) {
-      report(error)
+      setMessage(errorMessage(error))
     } finally {
       setBusy(false)
     }
   }
   return (
-    <Dialog title={(button ? '编辑' : '添加') + '按键'} close={close} busy={busy}>
+    <Page title={(button ? '编辑' : '添加') + '按键'} back={back}>
       <p className="subtitle">{remote.name} · 模拟模式</p>
       <label>
         按键名称
@@ -120,7 +130,8 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
           <Radio size={20} />
           <span>
             {button
-              ? '当前绑定 ' + (devices.find((d) => d.id === button.deviceId)?.name || '已移除的设备')
+              ? '当前绑定 ' +
+                (devices.find((d) => d.id === button.deviceId)?.name || '已移除的设备')
               : '所有红外设备将同时监听，自动绑定最先收到信号的设备。'}
           </span>
         </div>
@@ -146,7 +157,7 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
             disabled={busy}
             onClick={async () => {
               setBusy(true)
-              await send('learning/' + state.id + '/test', name)
+              setMessage(await send('learning/' + state.id + '/test', name))
               setBusy(false)
             }}
           >
@@ -159,6 +170,11 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
           <CircleAlert />
           {state.phase === 'timeout' ? '学习超时，请重试' : '红外设备不可用，请检查配置'}
         </div>
+      )}
+      {message && (
+        <p role="status" className="feedback">
+          {message}
+        </p>
       )}
       <div className="bottom">
         {waiting ? (
@@ -188,6 +204,6 @@ export function LearningPopup({ remote, button, devices, close }: Props) {
           保存并完成
         </button>
       )}
-    </Dialog>
+    </Page>
   )
 }
