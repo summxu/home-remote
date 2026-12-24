@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 104">
+<defs>
+<linearGradient id="body" ><stop offset="0" stop-color="#554d84"/><stop offset="0.3333333333333333" stop-color="#34345c"/><stop offset="0.6666666666666666" stop-color="#252641"/><stop offset="1" stop-color="#464474"/></linearGradient>
+<linearGradient id="top" x2=".8" y2="1"><stop offset="0" stop-color="#7672ac"/><stop offset="1" stop-color="#343457"/></linearGradient>
+<linearGradient id="glow" ><stop offset="0" stop-color="#719dff"/><stop offset="0.5" stop-color="#d19cff"/><stop offset="1" stop-color="#8f70ff"/></linearGradient>
+<radialGradient id="woofer" ><stop offset="0" stop-color="#727098"/><stop offset="0.3333333333333333" stop-color="#141632"/><stop offset="0.6666666666666666" stop-color="#454767"/><stop offset="1" stop-color="#191b33"/></radialGradient>
+</defs>
+<defs><pattern id="mesh" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#070923" opacity=".65"/></pattern></defs>
+<path id="case" d="M31 20a33 10 0 1 0 66 0v64a33 11 0 1 1-66 0Z" fill="url(#body)"/>
+<use href="#case" fill="url(#mesh)" style="mix-blend-mode:soft-light"/>
+<ellipse cx="64" cy="22" rx="33" ry="11" fill="url(#glow)"/>
+<ellipse cx="64" cy="19" rx="33" ry="10" fill="url(#top)"/>
+<ellipse cx="64" cy="19" rx="28" ry="7.8" fill="#29294b"/>
+<path d="M47 19h6m20 0h6m-3-2v4m-14-4 5 2-5 2Z" fill="white" stroke="#e1defa" stroke-width="1.4"/>
+<path d="M31 27q33 18 66 0v55q-33 20-66 0Z" fill="url(#mesh)"/>
+<circle cx="62" cy="59" r="19" fill="url(#woofer)" stroke="#7170a0" stroke-width="1.5"/>
+<circle cx="62" cy="59" r="8" fill="url(#top)"/>
+<circle cx="62" cy="85" r="1.5" fill="#b7a8ff"/>
+</svg>
+

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 104">
+<defs>
+<linearGradient id="b" x2=".8" y2="1"><stop offset="0" stop-color="#526889"/><stop offset="0.5" stop-color="#192940"/><stop offset="1" stop-color="#384864"/></linearGradient>
+<linearGradient id="s" x2=".8" y2="1"><stop offset="0" stop-color="#167be8"/><stop offset="0.5" stop-color="#69c7fc"/><stop offset="1" stop-color="#c7efff"/></linearGradient>
+<linearGradient id="m" x2=".8" y2="1"><stop offset="0" stop-color="#4185db"/><stop offset="0.5" stop-color="#1354b6"/><stop offset="1" stop-color="#192780"/></linearGradient>
+<linearGradient id="f" x2=".8" y2="1"><stop offset="0" stop-color="#0a55a8"/><stop offset="1" stop-color="#23237b"/></linearGradient>
+</defs>
+<g transform="matrix(1 .035 0 1 0 -3)">
+<path d="m28 81-7 10h5l9-10m58-1 10 11h5l-7-11" fill="url(#b)"/>
+<rect x="3" y="14" width="122" height="70" rx="4" fill="url(#b)"/>
+<rect x="6" y="17" width="116" height="63" rx="1" fill="url(#s)"/>
+<circle cx="89" cy="34" r="10" fill="#fff5d7"/>
+<path d="M6 60 36 33l23 22L72 43l26 16 24-15v36H6" fill="#84c4f6"/>
+<path d="M6 56 26 40l29 21 17-8 17 12 33-20v35H6" fill="url(#m)"/>
+<path d="m6 67 27-11 32 12 28-14 29 11v15H6" fill="#5cbafa"/>
+<path d="M6 66q22-8 46 4t70-12v22H6" fill="url(#f)"/>
+<path d="M6 17h62L28 80H6" fill="#fff" opacity=".075"/>
+<rect x="61" y="81" width="6" height="1" rx=".5" fill="#92accc"/></g>
+</svg>

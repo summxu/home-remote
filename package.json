@@ -1,0 +1,31 @@
+{
+  "name": "home-remotes",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch server/index.ts --dev",
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "build": "npm run typecheck && react-router build",
+    "start": "node server/index.ts",
+    "test": "react-router build && node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@react-router/node": "^7.18.8",
+    "lucide-react": "^0.540.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router": "^7.18.8",
+    "isbot": "^5"
+  },
+  "devDependencies": {
+    "@react-router/dev": "^7.18.8",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.0"
+  }
+}

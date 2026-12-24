@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 104">
+<defs>
+<linearGradient id="front" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#f4fcff"/><stop offset="1" stop-color="#d7e9f3"/></linearGradient>
+<linearGradient id="side" x2=".8" y2="1"><stop offset="0" stop-color="#c1dbe9"/><stop offset="1" stop-color="#8ba7be"/></linearGradient>
+<linearGradient id="vent" x2="0" y2="1"><stop offset="0" stop-color="#394963"/><stop offset="1" stop-color="#69879e"/></linearGradient>
+<linearGradient id="flap" x2="0" y2="1"><stop offset="0" stop-color="#e0f5ff"/><stop offset="1" stop-color="#8db6d4"/></linearGradient>
+</defs>
+<g transform="skewY(-5) translate(0,7)">
+<rect x="5" y="24" rx="8" width="119" height="46" fill="url(#side)"/>
+<path d="M8 27 15 22h101q6 0 7 5l-8 6Z" fill="#e8f5fa"/>
+<rect x="4" y="26" rx="7" width="112" height="46" fill="url(#front)" stroke="#c9dfed"/>
+<path d="M5 56h110" stroke="#b6d3e4"/>
+<rect x="11" y="59" width="98" height="11" rx="3" fill="url(#vent)"/>
+<path d="M13 63h94l-2 5H15Z" fill="url(#flap)"/>
+<rect x="53" y="36" width="12" height="2" rx="1" fill="#a4bacc"/>
+<g stroke="#6697b9" stroke-width="1.25" fill="none"><path d="M96 42h4v4h-4v4h4m6-8h-4v8h4v-4h-4"/></g>
+<circle cx="109" cy="42" r="1" fill="#39bbbc"/>
+<g fill="none" stroke="#4cb7e5" opacity=".74" stroke-width="2.4" stroke-linecap="round">
+<path d="M34 77q0 8-10 11m35-12q0 11-8 17m33-16q0 8 10 11"/></g></g>
+</svg>

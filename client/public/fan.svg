@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 104">
+<defs>
+<linearGradient id="base" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bed9d9"/><stop offset="1" stop-color="#88adae"/></linearGradient>
+<linearGradient id="shell" x2=".8" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#e1f1f0"/><stop offset="1" stop-color="#9ec6c9"/></linearGradient>
+<linearGradient id="blade" x2=".8" y2="1"><stop offset="0" stop-color="#8bdcc9"/><stop offset="0.5" stop-color="#36b2a2"/><stop offset="1" stop-color="#1d908c"/></linearGradient>
+<radialGradient id="shade" ><stop offset="0" stop-color="#eafbf8"/><stop offset="1" stop-color="#b5dddc"/></radialGradient>
+</defs>
+<ellipse cx="64" cy="94" rx="27" ry="6" fill="url(#base)"/>
+<ellipse cx="64" cy="92" rx="26" ry="5" fill="#f5ffff"/>
+<rect x="58" y="48" width="12" height="45" rx="4" fill="url(#shell)"/>
+<circle cx="67" cy="40" r="35" fill="url(#base)"/>
+<circle cx="62" cy="40" r="35" fill="url(#shell)" stroke="#b8dbdc"/>
+<circle cx="62" cy="40" r="30" fill="url(#shade)"/>
+<path transform="rotate(0 62 40)" d="M62 41Q39 19 58 13C79 7 78 30 62 41" fill="url(#blade)"/>
+<path transform="rotate(72 62 40)" d="M62 41Q39 19 58 13C79 7 78 30 62 41" fill="url(#blade)"/>
+<path transform="rotate(144 62 40)" d="M62 41Q39 19 58 13C79 7 78 30 62 41" fill="url(#blade)"/>
+<path transform="rotate(216 62 40)" d="M62 41Q39 19 58 13C79 7 78 30 62 41" fill="url(#blade)"/>
+<path transform="rotate(288 62 40)" d="M62 41Q39 19 58 13C79 7 78 30 62 41" fill="url(#blade)"/>
+<g stroke="white" opacity=".65" stroke-width="1" fill="none">
+<path transform="rotate(0 62 40)" d="M62 10v60"/>
+<path transform="rotate(10 62 40)" d="M62 10v60"/>
+<path transform="rotate(20 62 40)" d="M62 10v60"/>
+<path transform="rotate(30 62 40)" d="M62 10v60"/>
+<path transform="rotate(40 62 40)" d="M62 10v60"/>
+<path transform="rotate(50 62 40)" d="M62 10v60"/>
+<path transform="rotate(60 62 40)" d="M62 10v60"/>
+<path transform="rotate(70 62 40)" d="M62 10v60"/>
+<path transform="rotate(80 62 40)" d="M62 10v60"/>
+<path transform="rotate(90 62 40)" d="M62 10v60"/>
+<path transform="rotate(100 62 40)" d="M62 10v60"/>
+<path transform="rotate(110 62 40)" d="M62 10v60"/>
+<path transform="rotate(120 62 40)" d="M62 10v60"/>
+<path transform="rotate(130 62 40)" d="M62 10v60"/>
+<path transform="rotate(140 62 40)" d="M62 10v60"/>
+<path transform="rotate(150 62 40)" d="M62 10v60"/>
+<path transform="rotate(160 62 40)" d="M62 10v60"/>
+<path transform="rotate(170 62 40)" d="M62 10v60"/>
+<circle cx="62" cy="40" r="23"/><circle cx="62" cy="40" r="29"/></g>
+<circle cx="62" cy="40" r="9" fill="url(#shell)" stroke="#fff"/>
+</svg>
