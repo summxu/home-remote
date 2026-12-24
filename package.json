@@ -6,10 +6,10 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node --watch server/index.ts --dev",
+    "dev": "node --watch-path=./server server/index.ts --dev",
     "typecheck": "react-router typegen && tsc --noEmit",
     "build": "npm run typecheck && react-router build",
-    "start": "node server/index.ts",
+    "start": "npm run build && node server/index.ts",
     "test": "react-router build && node --test tests/*.test.ts"
   },
   "dependencies": {

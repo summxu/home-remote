@@ -8,15 +8,18 @@
 
 ```sh
 npm ci
-npm run build
-npm start
+npm run start
 ```
+
+`npm run start` 每次都会先执行 `npm run build`，构建成功后再启动生产服务。构建需要安装开发依赖。已有最新构建产物时，可直接运行 `node server/index.ts` 跳过构建。
+
+Windows 计划任务可将程序设为 `C:\Windows\System32\cmd.exe`，参数填 `/d /c npm run start`，起始目录填 `C:\D\Electron\Device`。运行账户需要能从 PATH 找到 Node.js 和 npm。
 
 本机打开 `http://localhost:3000`。手机连到同一局域网后，访问运行电脑的局域网 IPv4 地址和端口 3000。若防火墙拦截，只对可信专用网络允许访问。
 
 生产服务默认监听所有网卡，无需登录。能访问该端口的人可以操作和删除遥控器。请勿向公网转发。可通过环境变量 `HOST` 绑定指定地址，用 `PORT` 修改端口。
 
-开发时执行 `npm run dev`，默认仅监听本机 `http://127.0.0.1:3000`，与生产服务同时运行时请指定不同的端口和数据库。修改服务端配置后重启服务。运行 `npm test` 验证学习并发、路由及数据库持久化。
+开发时执行 `npm run dev`，默认仅监听本机 `http://127.0.0.1:3001`，可用 `PORT` 修改端口。Node 只监听 `server/` 下的变更并自动重启，前端热更新由 Vite 处理。与生产服务同时运行时，请为开发服务指定独立数据库，例如在 PowerShell 中先执行 `$env:DB_PATH = 'data/dev.db'`。运行 `npm test` 验证学习并发、路由及数据库持久化。
 
 ## 页面与服务端渲染
 

@@ -8,8 +8,8 @@ const local = new URL('./config/infrared.local.ts', import.meta.url)
 const { infraredDevices }: { infraredDevices: Device[] } = existsSync(local)
   ? await import(local.href)
   : await import('./config/infrared.ts')
-const port = Number(process.env.PORT || 3000)
 const dev = process.argv.includes('--dev')
+const port = Number(process.env.PORT || (dev ? 3001 : 3000))
 const scenario = process.env.MOCK_SCENARIO
 const devices = infraredDevices.map((d, i) => ({
   ...d,
