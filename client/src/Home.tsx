@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router'
 import { AlarmClock, ChevronRight, Plus, Settings2 } from 'lucide-react'
 import type { Home, Key, Remote } from './api'
 import { keyIcon, isPower } from './icons'
+import { VacuumCard } from './VacuumCard'
 import { send } from './ui'
 
 export const meta = () => [{ title: '智家遥控' }]
@@ -85,8 +86,8 @@ export default function RemoteHome() {
           </Link>
         </div>
       </div>
-      {!home.remotes.length && <div className="empty">添加第一个遥控器，开始学习按键</div>}
       <section className="cards" aria-label="遥控器">
+        <VacuumCard vacuum={home.vacuum} />
         {home.remotes.map((remote) => (
           <RemoteCard key={remote.id} remote={remote} />
         ))}

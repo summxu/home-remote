@@ -20,6 +20,7 @@ test('Tuya exposes only public fields and rejects mock codes and cancelled learn
   try {
     assert.deepEqual(app.home(), {
       remotes: [], devices: [{ id: device.id, name: device.name }],
+      vacuum: { configured: false, name: '米家扫地机器人' },
     })
     await assert.rejects(provider.send(device, JSON.parse('{"kind":"mock","value":"demo"}')), /重新学习/)
     await assert.rejects(provider.learn(device, AbortSignal.abort()), { name: 'AbortError' })
@@ -31,7 +32,9 @@ test('Tuya exposes only public fields and rejects mock codes and cancelled learn
 test('unconfigured service starts empty and cannot begin learning', async () => {
   const app = createApp([], new TuyaInfrared([]), ':memory:')
   try {
-    assert.deepEqual(app.home(), { devices: [], remotes: [] })
+    assert.deepEqual(app.home(), {
+      devices: [], remotes: [], vacuum: { configured: false, name: '米家扫地机器人' },
+    })
     assert.throws(() => app.learning.start(), /请先配置/)
     assert.equal(app.learning.active, undefined)
   } finally {

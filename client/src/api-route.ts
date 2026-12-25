@@ -78,6 +78,10 @@ async function dispatch({
   }
   if (resource === 'buttons' && method === 'POST' && id && operation === 'send')
     return app.sendButton(id)
+  if (resource === 'vacuum' && !operation) {
+    if (method === 'GET' && id === 'suction') return app.readSuction()
+    if (method === 'POST' && id === 'execute') return app.controlVacuum((await json(request)).action)
+  }
   if (!operation) {
     if (method === 'GET' && !id) {
       if (resource === 'remotes') return app.home()

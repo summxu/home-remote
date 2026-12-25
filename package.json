@@ -13,6 +13,7 @@
     "test": "react-router build && node --test tests/*.test.ts"
   },
   "dependencies": {
+    "@martyndevries/xiaomi-miio": "^1.0.16",
     "@react-router/node": "^7.18.8",
     "isbot": "^5",
     "lucide-react": "^0.540.0",

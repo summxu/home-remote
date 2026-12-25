@@ -2,6 +2,8 @@ import { schedules } from './schedules.ts'
 import { openStore } from './database.ts'
 import { ApiError, LearningService } from './learning.ts'
 import type { Device, InfraredProvider } from './providers/infrared.ts'
+import type { MiotVacuum } from './providers/MiotVacuum.ts'
+import { isVacuumAction } from '../shared/vacuum.ts'
 
 type Body = Record<string, unknown>
 function field(value: unknown, max = 32) {
@@ -38,6 +40,7 @@ export function createApp(
   provider: InfraredProvider,
   path: string,
   timeout = 30000,
+  vacuum?: MiotVacuum,
 ) {
   if (
     devices.some((d) => !d.id || !d.name) ||
@@ -48,7 +51,7 @@ export function createApp(
   const store = openStore(path)
   const { db } = store
   const learning = new LearningService(devices, provider, timeout)
-  const tasks = schedules(db, sendButton)
+  const tasks = schedules(db, sendButton, vacuum)
   let timer: NodeJS.Timeout | undefined
   let pending: Promise<void> | undefined
 
@@ -76,6 +79,7 @@ export function createApp(
   function home() {
     return {
       devices: devices.map(({ id, name }) => ({ id, name })),
+      vacuum: { configured: !!vacuum, name: vacuum?.name ?? '米家扫地机器人' },
       remotes: store.list(),
     }
   }
@@ -122,6 +126,16 @@ export function createApp(
     tasks,
     learning,
     sendButton,
+    async controlVacuum(action: unknown) {
+      if (!isVacuumAction(action)) throw new ApiError('机器人操作无效')
+      if (!vacuum) throw new ApiError('机器人尚未配置', 503)
+      await vacuum.execute(action)
+      return { ok: true }
+    },
+    async readSuction() {
+      if (!vacuum) throw new ApiError('机器人尚未配置', 503)
+      return { level: await vacuum.readSuction() }
+    },
     saveRemote,
     saveButton,
     stop,

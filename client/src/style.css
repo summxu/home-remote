@@ -198,6 +198,67 @@ h1 {
   --light: #e8f9fc;
   --ink: #327c96;
 }
+.vacuum {
+  --wash: #c6eee9;
+  --light: #ebfaf7;
+  --ink: #24766b;
+}
+.vacuum button:disabled {
+  cursor: default;
+}
+.vacuum-dialog {
+  color: inherit;
+  width: min(92%, 390px);
+  padding: 16px 22px 22px;
+  border-radius: 20px;
+  border: 0;
+  box-shadow: 0 20px 80px #15283d33;
+}
+.vacuum-dialog::backdrop {
+  background: #12233d66;
+}
+.vacuum-dialog h3 {
+  font-size: 16px;
+  margin: 20px 0 10px;
+}
+.vacuum-dialog .line {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+}
+.vacuum-dialog p {
+  color: #586986;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.vacuum-dialog p[role='status'] {
+  min-height: 23px;
+  text-align: center;
+}
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  justify-content: center;
+  gap: 7px;
+  margin: 16px 0;
+}
+.dpad button {
+  height: 56px;
+  border-radius: 18px;
+  background: #edf4ff;
+  color: var(--blue);
+}
+.dpad .forward, .dpad .back {
+  grid-column: 2;
+}
+.dpad .left {
+  grid-column: 1;
+}
+.dpad .stop {
+  background: #fff0f1;
+  color: #eb4b58;
+}
 .fan {
   --wash: #cdf1e4;
   --light: #ebfaf4;

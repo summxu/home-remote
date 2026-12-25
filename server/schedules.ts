@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 
 import { ApiError } from './learning.ts'
+import { canSchedule, type ScheduledAction } from '../shared/vacuum.ts'
 
 type Rule = { time: string; date: string | null; days: number[] }
 type Task = Rule & {
   id: string
-  buttonId: string
+  buttonId: string | null
+  vacuumAction: ScheduledAction | null
   enabled: boolean
   nextRun: string | null
   lastStatus: string | null
@@ -15,6 +17,7 @@ type Task = Rule & {
 }
 type Body = Record<string, unknown>
 type Send = (buttonId: string) => Promise<{ device: string }>
+type Vacuum = { name: string; execute(action: ScheduledAction): Promise<void> }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 function localDay(d: Date) {
@@ -60,14 +63,29 @@ function validate(body: Body): Rule {
   return { time, date: null, days: [...new Set<number>(days)].sort() }
 }
 
-export function schedules(db: DatabaseSync, send: Send) {
-  db.exec(`CREATE TABLE IF NOT EXISTS schedules (
-    id TEXT PRIMARY KEY, button_id TEXT NOT NULL REFERENCES buttons(id) ON DELETE CASCADE,
-    time TEXT NOT NULL, date TEXT, days TEXT NOT NULL, next_run TEXT,
-    last_run TEXT, last_result TEXT, last_status TEXT
-  );
-  CREATE INDEX IF NOT EXISTS schedules_due ON schedules(next_run);`)
-  const columns = `id, button_id AS buttonId, time, date, days, next_run AS nextRun,
+export function schedules(db: DatabaseSync, send: Send, vacuum?: Vacuum) {
+  const schema = `CREATE TABLE IF NOT EXISTS schedules (
+    id TEXT PRIMARY KEY, button_id TEXT REFERENCES buttons(id) ON DELETE CASCADE,
+    vacuum_action TEXT, time TEXT NOT NULL, date TEXT, days TEXT NOT NULL, next_run TEXT,
+    last_run TEXT, last_result TEXT, last_status TEXT,
+    CHECK ((button_id IS NULL) <> (vacuum_action IS NULL))
+  );`
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const info = db.prepare('PRAGMA table_info(schedules)').all()
+    if (info.length && !info.some((c) => c.name === 'vacuum_action')) {
+      const old = 'id,button_id,time,date,days,next_run,last_run,last_result,last_status'
+      db.exec(`ALTER TABLE schedules RENAME TO schedules_legacy;
+        ${schema}
+        INSERT INTO schedules (${old}) SELECT ${old} FROM schedules_legacy ORDER BY rowid;
+        DROP TABLE schedules_legacy;`)
+    } else db.exec(schema)
+    db.exec('CREATE INDEX IF NOT EXISTS schedules_due ON schedules(next_run); COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+  const columns = `id, button_id AS buttonId, vacuum_action AS vacuumAction, time, date, days, next_run AS nextRun,
     last_run AS lastRun, last_result AS lastResult, last_status AS lastStatus`
   function task(row: Record<string, unknown>): Task {
     return { ...row, days: JSON.parse(String(row.days)), enabled: row.nextRun !== null } as Task
@@ -83,28 +101,29 @@ export function schedules(db: DatabaseSync, send: Send) {
   }
   function save(body: Body, id?: string) {
     const rule = validate(body)
-    if (
-      typeof body.buttonId !== 'string' ||
-      !db.prepare('SELECT id FROM buttons WHERE id=?').get(body.buttonId)
-    )
+    const { buttonId = null, vacuumAction = null } = body
+    if (vacuumAction !== null) {
+      if (!canSchedule(vacuumAction) || buttonId !== null) throw new ApiError('机器人操作无效')
+      if (!vacuum) throw new ApiError('机器人尚未配置')
+    } else if (typeof buttonId !== 'string' || !db.prepare('SELECT id FROM buttons WHERE id=?').get(buttonId))
       throw new ApiError('请选择已学习的按键')
     if (typeof body.enabled !== 'boolean') throw new ApiError('请选择是否启用')
     const next = body.enabled ? nextRun(rule, new Date()) : null
     if (body.enabled && !next) throw new ApiError('请设置未来的执行时间')
-    const args = [body.buttonId, rule.time, rule.date, JSON.stringify(rule.days), next]
+    const args = [buttonId, vacuumAction, rule.time, rule.date, JSON.stringify(rule.days), next]
     if (id) {
       const result = db
         .prepare(
-          `UPDATE schedules SET button_id=?, time=?, date=?, days=?, next_run=?,
-        last_run=CASE WHEN button_id=? THEN last_run END,
-        last_result=CASE WHEN button_id=? THEN last_result END,
-        last_status=CASE WHEN button_id=? THEN last_status END WHERE id=?`,
+          `UPDATE schedules SET button_id=?,vacuum_action=?,time=?,date=?,days=?,next_run=?,
+        last_run=CASE WHEN button_id IS ? AND vacuum_action IS ? THEN last_run END,
+        last_result=CASE WHEN button_id IS ? AND vacuum_action IS ? THEN last_result END,
+        last_status=CASE WHEN button_id IS ? AND vacuum_action IS ? THEN last_status END WHERE id=?`,
         )
-        .run(...args, body.buttonId, body.buttonId, body.buttonId, id)
+        .run(...args, buttonId, vacuumAction, buttonId, vacuumAction, buttonId, vacuumAction, id)
       if (!result.changes) throw new ApiError('任务已删除', 404)
     } else {
       id = randomUUID()
-      db.prepare('INSERT INTO schedules(button_id,time,date,days,next_run,id) VALUES (?,?,?,?,?,?)').run(
+      db.prepare('INSERT INTO schedules(button_id,vacuum_action,time,date,days,next_run,id) VALUES (?,?,?,?,?,?,?)').run(
         ...args,
         id,
       )
@@ -115,6 +134,7 @@ export function schedules(db: DatabaseSync, send: Send) {
     if (typeof enabled !== 'boolean') throw new ApiError('请选择是否启用')
     const row = db.prepare('SELECT ' + columns + ' FROM schedules WHERE id=?').get(id)
     if (!row) throw new ApiError('任务已删除', 404)
+    if (enabled && row.vacuumAction && !vacuum) throw new ApiError('机器人尚未配置')
     const next = enabled ? nextRun(task(row), new Date()) : null
     if (enabled && !next) throw new ApiError('此任务已过期，请编辑执行时间')
     db.prepare('UPDATE schedules SET next_run=? WHERE id=?').run(next, id)
@@ -133,7 +153,7 @@ export function schedules(db: DatabaseSync, send: Send) {
       const claim = db
         .prepare(
           `UPDATE schedules SET next_run=?,last_run=?,last_status=?,last_result=?
-        WHERE id=? AND next_run=? AND button_id=? AND days=? AND date IS ? AND time=?`,
+        WHERE id=? AND next_run=? AND button_id IS ? AND vacuum_action IS ? AND days=? AND date IS ? AND time=?`,
         )
         .run(
           nextRun(job, now),
@@ -143,6 +163,7 @@ export function schedules(db: DatabaseSync, send: Send) {
           job.id,
           job.nextRun,
           job.buttonId,
+          job.vacuumAction,
           JSON.stringify(job.days),
           job.date,
           job.time,
@@ -150,16 +171,23 @@ export function schedules(db: DatabaseSync, send: Send) {
       if (!claim.changes || missed) continue
       let status: string, result: string
       try {
-        const { device } = await send(job.buttonId)
+        if (job.vacuumAction !== null) {
+          if (!vacuum) throw new ApiError('机器人尚未配置')
+          if (!canSchedule(job.vacuumAction)) throw new ApiError('机器人操作无效')
+          await vacuum.execute(job.vacuumAction)
+          result = vacuum.name + ' 已确认指令'
+        } else {
+          const { device } = await send(job.buttonId!)
+          result = device + ' 已下发指令'
+        }
         status = 'success'
-        result = device + ' 已下发指令'
       } catch (error) {
         status = 'failed'
         result = error instanceof ApiError ? error.message : '发送失败'
       }
       db.prepare(
-        'UPDATE schedules SET last_status=?, last_result=? WHERE id=? AND button_id=? AND last_run=?',
-      ).run(status, result, job.id, job.buttonId, job.nextRun)
+        'UPDATE schedules SET last_status=?, last_result=? WHERE id=? AND button_id IS ? AND vacuum_action IS ? AND last_run=?',
+      ).run(status, result, job.id, job.buttonId, job.vacuumAction, job.nextRun)
     }
   }
   function snapshot() {

@@ -3,11 +3,13 @@ import { Link, useNavigate, useOutletContext, useSearchParams, useRevalidator } 
 import { AlarmClock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { api, type Home, type Remote } from './api'
 import { DeletePage, Page, errorMessage } from './ui'
+import { cleaning, suction, type ScheduledAction } from '../../shared/vacuum'
 import type { Route } from './+types/Schedules'
 
 type Task = {
   id: string
-  buttonId: string
+  buttonId: string | null
+  vacuumAction: ScheduledAction | null
   date: string | null
   time: string
   days: number[]
@@ -41,12 +43,26 @@ function describe(task: Task) {
 function format(value: string) {
   return value.replace('T', ' ')
 }
-function draftFor(remote: Remote, now: string, task?: Task, reschedule = false) {
+type Target = Pick<Remote, 'id' | 'name'> & {
+  buttons: { id: string; name: string }[]
+  unavailable?: boolean
+}
+function actionId(task: Task) {
+  return task.vacuumAction ?? task.buttonId
+}
+function findTarget(available: Target[], task: Task) {
+  return available.find((r) => r.buttons.some((b) => b.id === actionId(task)))
+}
+const vacuumButtons = [
+  ...Object.entries(cleaning).map(([id, name]) => ({ id, name })),
+  ...Object.entries(suction).map(([id, name]) => ({ id, name: name + '吸力' })),
+]
+function draftFor(remote: Target, now: string, task?: Task, reschedule = false) {
   const soon = new Date(Date.parse(now + ':00Z') + 300000).toISOString()
   return {
     id: task?.id ?? '',
     remoteId: remote.id,
-    buttonId: task?.buttonId ?? remote.buttons[0].id,
+    buttonId: (task && actionId(task)) ?? remote.buttons[0].id,
     time: reschedule ? soon.slice(11, 16) : (task?.time ?? soon.slice(11, 16)),
     date: reschedule ? soon.slice(0, 10) : (task?.date ?? soon.slice(0, 10)),
     days: task?.days.length ? task.days : weekdays,
@@ -61,12 +77,17 @@ export function loader({ context }: Route.LoaderArgs): ScheduleData {
 }
 
 export default function Schedules({ loaderData: data, params }: Route.ComponentProps) {
-  const { remotes } = useOutletContext<Home>()
-  const available = remotes.filter((r) => r.buttons.length)
+  const { vacuum, remotes } = useOutletContext<Home>()
+  const available: Target[] = remotes.filter((r) => r.buttons.length)
+  if (vacuum.configured || data.tasks.some((t) => t.vacuumAction)) {
+    available.push({
+      id: 'vacuum', name: vacuum.name, buttons: vacuumButtons, unavailable: !vacuum.configured,
+    })
+  }
   const [search] = useSearchParams()
   const remoteId = search.get('remote')
   const { taskId, operation } = params
-  const subtitle = <p className="subtitle">按服务端时间执行 · {data.timeZone} · Tuya 局域网</p>
+  const subtitle = <p className="subtitle">按服务端时间执行 · {data.timeZone} · 局域网</p>
   if (!taskId && !remoteId) {
     return (
       <Page title="定时任务">
@@ -77,10 +98,10 @@ export default function Schedules({ loaderData: data, params }: Route.ComponentP
   }
   const task = data.tasks.find((item) => item.id === taskId)
   const remote = task
-    ? available.find((r) => r.buttons.some((b) => b.id === task.buttonId))
+    ? findTarget(available, task)
     : remoteId
       ? available.find((r) => r.id === remoteId)
-      : available[0]
+      : available.find((r) => !r.unavailable)
   if (
     (!task && taskId && taskId !== 'new') ||
     (operation && (!task || !['delete', 'reschedule'].includes(operation)))
@@ -90,12 +111,12 @@ export default function Schedules({ loaderData: data, params }: Route.ComponentP
   if (!remote) {
     return (
       <Page title="定时任务" back="/schedules">
-        请先为遥控器添加按键。
+        请先配置机器人或为遥控器添加按键。
       </Page>
     )
   }
   if (task && operation === 'delete') {
-    const button = remote.buttons.find((b) => b.id === task.buttonId)
+    const button = remote.buttons.find((b) => b.id === actionId(task))
     return (
       <DeletePage title="删除定时任务" back="/schedules" path={'schedules/' + task.id}>
         确定删除「{remote.name} · {button?.name}」的定时任务吗？执行时间为 {describe(task)}{' '}
@@ -106,7 +127,7 @@ export default function Schedules({ loaderData: data, params }: Route.ComponentP
   return (
     <Page
       title={task ? '编辑定时任务' : '添加定时任务'}
-      back={remoteId && !task ? '/remotes/' + remote.id : '/schedules'}
+      back={remoteId && !task ? (remoteId === 'vacuum' ? '/' : '/remotes/' + remote.id) : '/schedules'}
     >
       {subtitle}
       <TaskForm
@@ -118,7 +139,7 @@ export default function Schedules({ loaderData: data, params }: Route.ComponentP
   )
 }
 
-function TaskList({ data, available }: { data: ScheduleData; available: Remote[] }) {
+function TaskList({ data, available }: { data: ScheduleData; available: Target[] }) {
   const { revalidate } = useRevalidator()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -151,15 +172,15 @@ function TaskList({ data, available }: { data: ScheduleData; available: Remote[]
           <h3>暂无定时任务</h3>
           <p>
             {available.length
-              ? '选择遥控器和按键，到点自动发送。'
-              : '请先在首页添加遥控器并学习按键。'}
+              ? '选择设备和操作，到点自动执行。'
+              : '请先配置机器人或学习红外按键。'}
           </p>
         </div>
       )}
       {data.tasks.map((task) => {
-        const remote = available.find((r) => r.buttons.some((b) => b.id === task.buttonId))
+        const remote = findTarget(available, task)
         const action = remote
-          ? remote.name + ' · ' + remote.buttons.find((b) => b.id === task.buttonId)?.name
+          ? remote.name + ' · ' + remote.buttons.find((b) => b.id === actionId(task))?.name
           : '请刷新遥控器列表'
         const expired = task.date && !task.enabled && task.date + 'T' + task.time <= data.now
         return (
@@ -209,7 +230,7 @@ function TaskList({ data, available }: { data: ScheduleData; available: Remote[]
 
       {error && <p role="alert">{error}</p>}
       <div className="bottom">
-        {available.length ? (
+        {available.some((r) => !r.unavailable) ? (
           <Link className="primary" to="new">
             <Plus size={18} />
             添加定时任务
@@ -224,7 +245,7 @@ function TaskList({ data, available }: { data: ScheduleData; available: Remote[]
   )
 }
 
-function TaskForm({ initial, available }: { initial: Draft; available: Remote[] }) {
+function TaskForm({ initial, available }: { initial: Draft; available: Target[] }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -239,7 +260,7 @@ function TaskForm({ initial, available }: { initial: Draft; available: Remote[] 
     setBusy(true)
     try {
       await api(id ? 'schedules/' + id : 'schedules', id ? 'PUT' : 'POST', {
-        buttonId,
+        ...(selected.id === 'vacuum' ? { vacuumAction: buttonId } : { buttonId }),
         time,
         enabled,
         date: repeat === '单次' ? date : null,
@@ -269,7 +290,7 @@ function TaskForm({ initial, available }: { initial: Draft; available: Remote[] 
       }}
     >
       <label>
-        遥控器
+        设备
         <select
           value={draft.remoteId}
           onChange={(e) => {
@@ -278,13 +299,14 @@ function TaskForm({ initial, available }: { initial: Draft; available: Remote[] 
           }}
         >
           {available.map((r) => (
-            <option key={r.id} value={r.id}>
+            <option key={r.id} value={r.id} disabled={r.unavailable}>
               {r.name}
             </option>
           ))}
         </select>
       </label>
-      <div className="label">执行按键</div>
+      {selected?.unavailable && <p role="alert">机器人尚未配置，请先填写服务端配置。</p>}
+      <div className="label">{selected?.id === 'vacuum' ? '执行操作' : '执行按键'}</div>
       <div className="options">
         {selected?.buttons.map((key) => (
           <button
@@ -368,7 +390,7 @@ function TaskForm({ initial, available }: { initial: Draft; available: Remote[] 
       </div>
       {error && <p role="alert">{error}</p>}
       <div className="bottom">
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || selected?.unavailable}>
           保存任务
         </button>
       </div>
